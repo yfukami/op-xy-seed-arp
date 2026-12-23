@@ -11,8 +11,9 @@
 // parked tone, because an empty Replace would release the root for good; and
 // update() is drained before every player step and after every press and
 // release, so press and release mark their drain and the others are the clock.
-#include <opxy/divide.hpp>
-#include <opxy/player.hpp>
+#include <opxy_generated/seed_arp/parameters.hpp>
+#include <opxy/math/Divide.hpp>
+#include <opxy/player/Player.hpp>
 
 namespace seed_arp {
 using opxy::u8;
@@ -86,18 +87,18 @@ inline Params read_params(const Controls& c) {
     using opxy::player::choice;
     static const u16 rates[kRates] = {320, 240, 160, 120, 80, 60, 40, 30, 20};
     Params p;
-    p.seed = choice(c.value[0], kSeeds);
-    p.bank = choice(c.value[1], kSeeds);
+    p.seed = static_cast<opxy::u32>(params::Values(c.value).seed());
+    p.bank = static_cast<opxy::u32>(params::Values(c.value).bank());
     p.pattern = p.bank * kSeeds + p.seed;
     // 0..100%, then on past 100% down through 95%*..0%*, where rests skip notes.
-    const u32 density = choice(c.value[2], kDensities);
+    const u32 density = static_cast<opxy::u32>(params::Values(c.value).density());
     p.skip = density > 20;
     p.density = 5 * (p.skip ? 40 - density : density);
-    p.style = 1 + choice(c.value[3], kStyles);
-    p.length = 1 + choice(c.value[4], kSteps);
-    p.rate = rates[choice(c.value[5], kRates)];
-    p.gate = 10 + 5 * choice(c.value[6], kGates);
-    p.range = 1 + choice(c.value[7], kMaxRange);
+    p.style = 1 + static_cast<opxy::u32>(params::Values(c.value).style());
+    p.length = 1 + static_cast<opxy::u32>(params::Values(c.value).length());
+    p.rate = rates[static_cast<opxy::u32>(params::Values(c.value).rate())];
+    p.gate = 10 + 5 * static_cast<opxy::u32>(params::Values(c.value).gate());
+    p.range = 1 + static_cast<opxy::u32>(params::Values(c.value).range());
     return p;
 }
 
@@ -468,7 +469,7 @@ bool update(State& s, const Controls& c, Update& change) {
     }
     const u32 slot = lowest_bit(s.dirty);
     s.dirty &= static_cast<u8>(~(1u << slot));
-    change.mode = opxy::player::Replace;
+    change.mode = opxy::player::UpdateMode::Replace;
     change.root = s.keys[slot].root;
     change.plan.count = 1;
     if (s.carrier == slot + 1 && s.chord_count) {
@@ -541,7 +542,7 @@ void display(const State& s, const Controls& c, Display& d) {
     append(d.values[3], sizeof d.values[3], at, styles[p.style]);
     show(d.values[4], p.length, "");
     at = 0;
-    append(d.values[5], sizeof d.values[5], at, rates[opxy::player::choice(c.value[5], kRates)]);
+    append(d.values[5], sizeof d.values[5], at, rates[static_cast<opxy::u32>(params::Values(c.value).rate())]);
     show(d.values[6], p.gate, "%");
     show(d.values[7], p.range, "");
 
